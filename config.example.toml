@@ -1,0 +1,6 @@
+# Window is inclusive. Counts are scoped to one SSH server.
+window_seconds = 300
+brute_force = 5      # failed attempts per source and account
+password_spray = 5   # accounts per source
+distributed = 4     # sources per account
+alert_score = 70     # inclusive, 1 to 100

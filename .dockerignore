@@ -1,0 +1,9 @@
+*
+!requirements.txt
+!dashboard.py
+!shield/
+!shield/*.py
+!.streamlit/
+!.streamlit/config.toml
+shield/__pycache__/
+.streamlit/secrets.toml

@@ -1,0 +1,40 @@
+name: CI
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t shield .
+      - name: Exercise the offline CLI
+        run: |
+          docker run --rm --network none shield sh -ec '
+            python -m shield generate /tmp/demo.log
+            python -m shield analyze /tmp/demo.log --json /tmp/report.json --csv /tmp/report.csv
+            test -s data/shield.db && test -s /tmp/report.json && test -s /tmp/report.csv'
+      - name: Check dashboard startup
+        run: |
+          docker run --detach --name dashboard --network none shield
+          timeout 60 bash -c 'until docker inspect --format="{{.State.Health.Status}}" dashboard | grep -q healthy; do sleep 2; done' || { docker logs dashboard; exit 1; }
